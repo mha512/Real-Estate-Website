@@ -55,12 +55,28 @@ if (fs.existsSync(clientDistPath)) {
   });
 }
 
-const startServer = async () => {
-  await connectDB();
-  await ensureSeeded();
-  app.listen(PORT, () => {
-    console.log(`🚀 Server running on http://localhost:${PORT}`);
-  });
+// Connect to database and seed data (runs only once)
+let ready;
+export const init = () => {
+  if (!ready) {
+    ready = (async () => {
+      await connectDB();
+      await ensureSeeded();
+    })().catch((error) => {
+      ready = undefined;
+      throw error;
+    });
+  }
+  return ready;
 };
 
-startServer();
+// Start a normal server everywhere except Vercel
+if (!process.env.VERCEL) {
+  init().then(() => {
+    app.listen(PORT, () => {
+      console.log(`🚀 Server running on http://localhost:${PORT}`);
+    });
+  });
+}
+
+export default app;
